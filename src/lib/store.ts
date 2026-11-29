@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import postgres from "postgres";
+import { defaultSiteTheme, normalizeTheme, type SiteTheme } from "@/lib/theme";
 
 export type Product = {
   id: string; slug: string; name: string; category: string; description: string;
@@ -10,7 +11,7 @@ export type Product = {
 };
 export type OrderItem = { productId: string; name: string; size: string; color: string; quantity: number; unitPrice: number; stockReserved: boolean };
 export type Order = { id: string; createdAt: string; customerName: string; customerPhone: string; customerCity: string; notes: string; items: OrderItem[]; total: number; status: "PENDING" | "CONFIRMED" | "IN_PRODUCTION" | "SHIPPED" | "CANCELLED" };
-export type Settings = { announcement: string; heroTitle: string; heroText: string; storyTitle: string; storyText: string; storyImage: string; sizeGuideText: string; whatsapp: string; instagram: string; shippingText: string; contactEmail: string };
+export type Settings = { announcement: string; heroTitle: string; heroText: string; storyTitle: string; storyText: string; storyImage: string; sizeGuideText: string; whatsapp: string; instagram: string; shippingText: string; contactEmail: string; theme: SiteTheme };
 export type Store = { products: Product[]; orders: Order[]; settings: Settings };
 
 const sizes = ["XS", "S", "M", "L", "XL"];
@@ -34,6 +35,7 @@ export const initialStore: Store = {
     storyTitle: "Una forma de habitarte",
     storyText: "Cada pieza nace de una mirada propia sobre la feminidad: libre, sensible y poderosa. Creada para acompañarte en los momentos en que eliges ser, simplemente, tú.",
     storyImage: "/catalog/morphos.jpg",
+    theme: defaultSiteTheme,
     sizeGuideText: "Mide el contorno de tu busto en centímetros. Si estás entre dos tallas o quieres personalizar una pieza, escríbenos antes de pedir.",
     whatsapp: "573207713482", instagram: "", shippingText: "Envíos en Colombia. Los tiempos de confección y entrega se confirman al recibir tu solicitud.", contactEmail: "",
   },
@@ -60,7 +62,7 @@ function decodeStore(value: unknown): Store {
   while (typeof parsed === "string") parsed = JSON.parse(parsed);
   if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as Store).products)) throw new Error("Invalid store data");
   const store = parsed as Store;
-  return { ...store, settings: { ...initialStore.settings, ...store.settings } };
+  return { ...store, settings: { ...initialStore.settings, ...store.settings, theme: normalizeTheme(store.settings?.theme) } };
 }
 
 async function localRead(): Promise<Store> {

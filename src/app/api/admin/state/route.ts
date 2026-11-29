@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getStore, updateStore, type Product } from "@/lib/store";
 import { isAdmin, sameOrigin } from "@/lib/admin-auth";
+import { contrastRatio } from "@/lib/theme";
 
 const productSchema = z.object({
   id: z.string().trim().min(1).max(80), slug: z.string().trim().regex(/^[a-z0-9-]+$/),
@@ -16,6 +17,13 @@ const settingsSchema = z.object({
   storyTitle: z.string().max(150), storyText: z.string().max(1000), storyImage: z.string().max(1000), sizeGuideText: z.string().max(500),
   whatsapp: z.string().regex(/^\+?[0-9 ]{7,20}$/), instagram: z.union([z.url().startsWith("https://"), z.literal("")]),
   shippingText: z.string().max(500), contactEmail: z.union([z.email(), z.literal("")]),
+  theme: z.object({
+    background: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    text: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    relief: z.number().int().min(0).max(100),
+    shadowContrast: z.number().int().min(0).max(100),
+  }).refine(theme => contrastRatio(theme.background, theme.text) >= 4.5, "El texto necesita un contraste mínimo de 4.5:1 frente al fondo."),
 });
 const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("product"), product: productSchema }),

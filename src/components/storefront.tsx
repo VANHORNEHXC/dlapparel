@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowUpRight, Menu, Minus, Plus, ShoppingBag, X } from "lucide-react";
 import type { Product, Settings } from "@/lib/store";
 import { money } from "@/lib/format";
+import { themeStyles } from "@/lib/theme";
 
 type CartItem = { productId: string; size: string; color: string; quantity: number };
 const key = "dla_cart_v1";
@@ -19,6 +20,8 @@ export default function Storefront({ products, settings }: { products: Product[]
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState<{ id: string; total: number } | null>(null);
+  // Restore the browser cart after hydration so server and client render the same initial HTML.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { try { const saved = JSON.parse(localStorage.getItem(key) || "[]"); if (Array.isArray(saved)) setCart(saved); } catch {} }, []);
   useEffect(() => { localStorage.setItem(key, JSON.stringify(cart)); }, [cart]);
   const categories = ["Todo", ...new Set(products.map(p => p.category))];
@@ -57,7 +60,7 @@ export default function Storefront({ products, settings }: { products: Product[]
     finally { setSubmitting(false); }
   }
 
-  return <>
+  return <div className="store-theme" style={themeStyles(settings.theme)}>
     <div className="announcement">{settings.announcement}</div>
     <header className="site-header">
       <button className="icon-button mobile-menu-button" aria-label="Abrir menú" onClick={() => setMobileMenu(!mobileMenu)}><Menu size={21} /></button>
@@ -89,5 +92,5 @@ export default function Storefront({ products, settings }: { products: Product[]
     {selected && <div className="overlay" onMouseDown={event => { if (event.target === event.currentTarget) setSelected(null); }}><div className="product-modal" role="dialog" aria-modal="true" aria-label={selected.name}><button className="close-button" onClick={() => setSelected(null)} aria-label="Cerrar"><X/></button><div className="modal-photo"><img src={selected.image} alt={selected.name}/></div><div className="modal-details"><span className="eyebrow">{selected.category} · PIEZA DE AUTOR</span><h2>{selected.name}</h2><p className="modal-price">{money(selected.price)}</p><p>{selected.description}</p><div className="option-group"><strong>Color <span>{color}</span></strong><div>{selected.colors.map(option => <button key={option} className={color === option ? "chosen" : ""} onClick={() => setColor(option)}>{option}</button>)}</div></div><div className="option-group"><strong>Talla <span>{size}</span></strong><div>{selected.sizes.map(option => <button key={option} className={size === option ? "chosen" : ""} onClick={() => setSize(option)} disabled={!selected.madeToOrder && (selected.stock[option] || 0) === 0}>{option}</button>)}</div></div><p className="made-note">{selected.madeToOrder ? "Confección bajo pedido · Confirmaremos el tiempo de entrega" : "Disponible para entrega según inventario"}</p>{error && <p className="form-error">{error}</p>}<button className="primary-button" onClick={add}>Agregar a la bolsa <ShoppingBag size={17}/></button></div></div></div>}
 
     {drawer && <div className="overlay drawer-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setDrawer(false); }}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Bolsa de compras"><div className="drawer-head"><div><span className="eyebrow">TU SELECCIÓN</span><h2>La bolsa <small>({count})</small></h2></div><button className="icon-button" onClick={() => setDrawer(false)} aria-label="Cerrar bolsa"><X/></button></div>{success ? <div className="order-success"><span className="success-symbol">✓</span><h3>Solicitud recibida</h3><p>Tu pedido <strong>#{success.id}</strong> quedó registrado por {money(success.total)}. Te contactaremos para confirmar disponibilidad, confección, envío y pago.</p><a className="primary-button" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola, hice el pedido #${success.id} en la tienda Daiana Layos Apparel.`)}`} target="_blank" rel="noreferrer">Continuar por WhatsApp</a></div> : <>{detailed.length ? <><div className="cart-items">{detailed.map(item => <div className="cart-item" key={`${item.productId}-${item.size}-${item.color}`}><img src={item.product!.image} alt=""/><div><h3>{item.product!.name}</h3><p>{item.color} · {item.size}</p><strong>{money(item.product!.price * item.quantity)}</strong><div className="qty"><button onClick={() => quantity(item, -1)} aria-label="Quitar una unidad"><Minus size={14}/></button><span>{item.quantity}</span><button onClick={() => quantity(item, 1)} aria-label="Agregar una unidad"><Plus size={14}/></button></div></div></div>)}</div><div className="cart-summary"><span>Subtotal estimado</span><strong>{money(total)}</strong></div><p className="cart-note">El envío y el pago se coordinan después de confirmar tu solicitud.</p><form className="checkout-form" onSubmit={submitOrder}><h3>Solicitar pedido</h3><label>Nombre completo<input name="customerName" required minLength={2} autoComplete="name"/></label><label>WhatsApp<input name="customerPhone" type="tel" required minLength={7} autoComplete="tel"/></label><label>Ciudad<input name="customerCity" required minLength={2} autoComplete="address-level2"/></label><label>Notas o personalización<textarea name="notes" rows={3}/></label>{error && <p className="form-error">{error}</p>}<button className="primary-button" disabled={submitting}>{submitting ? "Enviando…" : "Enviar solicitud de pedido"}</button></form></> : <div className="empty-cart"><ShoppingBag size={38} strokeWidth={1}/><h3>Tu bolsa está vacía</h3><p>Descubre una pieza hecha para ti.</p><button className="primary-button" onClick={() => { setDrawer(false); document.getElementById("coleccion")?.scrollIntoView({ behavior: "smooth" }); }}>Explorar colección</button></div>}</>}</aside></div>}
-  </>;
+  </div>;
 }
