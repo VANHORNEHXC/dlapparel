@@ -1,36 +1,23 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Daiana Layos Apparel
 
-## Getting Started
+Tienda Next.js con catálogo, carrito, solicitudes de pedido y panel de administración.
 
-First, run the development server:
+## Ejecutar
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre `http://localhost:3000` para la tienda y `http://localhost:3000/admin` para administrar. El archivo `.env` local contiene una contraseña de administración generada para este entorno; cámbiala antes de publicar. No compartas ni subas `.env` al repositorio.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Datos y operación
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+El catálogo inicial contiene seis piezas, precios, descripciones, tallas y fotos extraídas del catálogo 2025. Las solicitudes llegan al panel como **Nuevo**. El subtotal no incluye envío ni personalizaciones y no representa un pago recibido. Confirma estos detalles con la clienta por WhatsApp y actualiza el estado del pedido en el panel.
 
-## Learn More
+- En desarrollo, si PostgreSQL no está disponible, se usa `data/store.json` en el equipo local. Este archivo se crea al guardar el primer cambio y está ignorado por Git.
+- En producción, `DATABASE_URL` es obligatorio. La aplicación crea `StoreState` si falta y guarda el estado de forma atómica en PostgreSQL. También hay una migración equivalente en `prisma/migrations`.
+- Las seis fotos originales se conservan en `public/catalog` como respaldo. El catálogo activo en Neon usa Vercel Blob. El almacén conectado es privado: la tienda sirve las imágenes desde `/api/images`, y el token `BLOB_READ_WRITE_TOKEN` permanece en el servidor. El formulario del admin acepta JPG, PNG o WebP de hasta 4 MB para respetar el límite de las funciones de Vercel. Sin el token, solo en desarrollo se guardan en `public/uploads`; no sirven como almacenamiento persistente en producción.
+- Configura `ADMIN_PASSWORD` y `ADMIN_SESSION_SECRET` en el entorno de producción. El acceso usa una cookie firmada de 12 horas.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+La configuración de Prisma previa y sus tablas de productos y pedidos se conserva, pero esta implementación usa `StoreState` para que el catálogo, los ajustes y las solicitudes compartan una sola fuente de datos. Antes de integrar pagos, hay que definir pasarela, impuestos, política de envíos y confirmación de inventario.
